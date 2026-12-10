@@ -4,8 +4,8 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:24px 18px 60px}
 h1{font-size:24px;margin:0 0 6px}.sub{color:var(--sub);font-size:13px;margin-bottom:20px}
-.stats{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:18px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-width:125px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 18px;min-width:0}
 .stat b{display:block;font-size:22px;color:var(--accent)}.stat span{color:var(--sub);font-size:12px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -19,7 +19,11 @@ th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;white
 th{position:sticky;top:0;background:var(--head);z-index:2;cursor:pointer;user-select:none}
 th:hover{color:var(--accent)}td.num{text-align:right;font-variant-numeric:tabular-nums}
 td.c,th.c{text-align:center}
-tr:hover td{background:#f2f7ff}.rate{font-weight:700;color:var(--accent)}
+/* 首列锁定：宽度不够横向滚动时，院校名称列固定 */
+#tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:3;background:var(--card)}
+#tb th:first-child{z-index:4;background:var(--head)}
+#tb td:first-child{box-shadow:1px 0 0 var(--line)}
+tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{font-weight:700;color:var(--accent)}
 .tag{display:inline-block;padding:1px 7px;border-radius:5px;background:#eef2f6;color:var(--sub);font-size:11px}
 .tag.lv985{background:#ffecec;color:#c0392b;border:1px solid #ffcdcd}
 .tag.lv211{background:#e8f5ec;color:#1a7f37;border:1px solid #bfe3c9}
