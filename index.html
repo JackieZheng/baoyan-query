@@ -115,6 +115,11 @@ function render(){
   &&(!tr||(x['r'+(yr||'26')]!==null&&tier(x['r'+(yr||'26')])===tr)));
  rows=rows.slice().sort((a,b)=>{
   let va=a[sortKey],vb=b[sortKey];
+  // 院校层次按 985 → 211 → 双一流 → —— 的固定层级排序，而非字符串排序
+  if(sortKey==='lv'){
+   const rank=v=>v==='985'?0:v==='211'?1:(v&&v.includes('双一流'))?2:3;
+   return (rank(va)-rank(vb))*sortDir;
+  }
   if(typeof va==='string'&&typeof vb==='string'){return va.localeCompare(vb,'zh')*sortDir;}
   if(va===null||va===undefined)va=-Infinity; if(vb===null||vb===undefined)vb=-Infinity;
   return (va-vb)*sortDir;
