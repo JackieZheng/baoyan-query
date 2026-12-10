@@ -168,7 +168,29 @@ function showDetail(enc){
  document.getElementById('dth').innerHTML=head;
  filterDetail();
  document.getElementById('mask').classList.add('show');
+ fitKvLabels();
 }
+// 概况标签自动缩放：窄屏下长标签若超出卡片，逐级缩小字号直到放得下（数字不动）
+function fitKvLabels(){
+ const box=document.getElementById('mhome');if(!box)return;
+ const cv=document.createElement('canvas').getContext('2d');
+ [...box.querySelectorAll('div')].forEach(card=>{
+  const sp=card.querySelector('span');if(!sp)return;
+  sp.style.fontSize='';  // 先恢复 CSS 基准值
+  const cs=getComputedStyle(card),ss=getComputedStyle(sp);
+  const avail=card.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-2;
+  if(!(avail>0)||!sp.textContent)return;
+  let fs=parseFloat(ss.fontSize)||12,guard=0;
+  const setFont=()=>cv.font=(ss.fontWeight||400)+' '+fs+'px '+(ss.fontFamily||'sans-serif');
+  setFont();
+  while(cv.measureText(sp.textContent).width>avail&&fs>8&&guard++<40){fs=Math.max(8,fs-0.5);setFont();}
+  sp.style.fontSize=fs+'px';
+  // 到下限仍放不下时，最后兜底允许换行
+  cv.font=(ss.fontWeight||400)+' '+fs+'px '+(ss.fontFamily||'sans-serif');
+  sp.style.whiteSpace=cv.measureText(sp.textContent).width>avail?'normal':'nowrap';
+ });
+}
+window.addEventListener('resize',()=>{if(document.getElementById('mask').classList.contains('show'))fitKvLabels();});
 function filterDetail(){
  const q=document.getElementById('dq').value.trim();
  const rows=detailRows.filter(r=>!q||r.some(c=>String(c).includes(q)));
