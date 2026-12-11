@@ -44,11 +44,16 @@ td.c,th.c{text-align:center}
 #tb th:first-child,#tb td:first-child{position:sticky;left:0;z-index:3;background:var(--card)}
 #tb th:first-child{z-index:4;background:var(--head)}
 #tb td:first-child{box-shadow:1px 0 0 var(--line)}
-/* 院校名称列：固定较窄宽度，超出可横向滚动查看（隐藏滚动条）。
+/* 院校名称列：PC 端/横屏不限宽（不压列宽），仅窄屏限宽 6em（见下方媒体块）；可横向滚动、不显示滚动条，悬停 title 查看全名。
    注意：.nm 必须是 inline-block，行内元素不响应 max-width/overflow，否则名字会撑宽首列 */
-#tb td:first-child .nm{display:inline-block;max-width:8em;overflow-x:auto;white-space:nowrap;scrollbar-width:none;vertical-align:top}
-#tb td:first-child .nm::-webkit-scrollbar{display:none}
-tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{font-weight:700;color:var(--accent)}
+#tb td:first-child .nm{display:inline-block;overflow-x:auto;white-space:nowrap;vertical-align:top;scrollbar-width:none!important;-ms-overflow-style:none!important}
+#tb td:first-child .nm::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+#tb td:first-child .nm::-webkit-scrollbar-thumb{display:none!important}
+/* 可点击的年份列（2026 保研去向 / 2027 保研明细）：悬停提示「点击查看：…」，数字加虚线提示可点 */
+td.lk{cursor:pointer}
+td.lk .rate{border-bottom:1px dashed var(--accent);padding-bottom:1px}
+td.lk:hover .rate{border-bottom-style:solid}
+tr:hover td{background:#f2f7ff}#tb tr:hover td:first-child{background:#f2f7ff}.rate{font-weight:700;color:var(--accent)}
 .tag{display:inline-block;padding:1px 7px;border-radius:5px;background:#eef2f6;color:var(--sub);font-size:11px}
 .tag.lv985{background:#ffecec;color:#c0392b;border:1px solid #ffcdcd}
 .tag.lv211{background:#e8f5ec;color:#1a7f37;border:1px solid #bfe3c9}
@@ -61,6 +66,8 @@ tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{
 .btn-look:hover{filter:brightness(.96)}
 .mask{display:none;position:fixed;inset:0;background:rgba(20,28,38,.45);z-index:50;align-items:center;justify-content:center;padding:22px}
 .mask.show{display:flex}
+/* 弹窗打开时禁止滚动穿透：锁定页面，避免背景表格/页面跟着滚动 */
+html.lk,body.lk{overflow:hidden!important}
 /* 弹窗：整体固定高度、内部各区块各就各位，弹窗本身不出现滚动条 */
 .modal{background:#fff;border-radius:14px;width:min(1000px,96vw);height:calc(100vh - 44px);max-height:calc(100vh - 44px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .mhead{flex:0 0 auto;background:#fff;border-bottom:1px solid var(--line);padding:14px 22px;display:flex;align-items:center;justify-content:space-between;z-index:3}
@@ -94,7 +101,7 @@ tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{
 <div class="stats" id="stats"></div>
 <div class="panel">
 <div class="controls">
-<input id="q" placeholder="搜索院校名称…" oninput="render()">
+<input id="q" type="search" placeholder="搜索院校名称…（空格分隔多词，如「华 电」）" oninput="render()" onsearch="render()">
 <select id="lv" onchange="render()"><option value="">全部层次</option><option>985</option><option>211</option><option>双一流</option><option>其他</option></select>
 <select id="yr" onchange="render()"><option value="">全部年份</option><option value="24">2024 届</option><option value="25">2025 届</option><option value="26">2026 届</option><option value="27">2027 届</option></select>
 <select id="tier" onchange="render()"><option value="">全部保研率区间</option><option>≥40%</option><option>30%~40%</option><option>20%~30%</option><option>10%~20%</option><option>5%~10%</option><option>&lt;5%</option></select>
@@ -102,7 +109,7 @@ tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{
 <label style="white-space:nowrap;font-size:13px"><input id="only" type="checkbox" style="flex:0;min-width:0" onchange="render()">仅看有去向数据</label>
 <button onclick="reset()">重置</button>
 </div>
-<div class="hint">点击表头可排序（默认按 2026 届保研率降序）；「保研去向」点击「查看明细 / 查看概况」打开该校 2026 届保研去向（概况 + 去向明细表）。「查看概况」表示暂未收录逐校接收明细表，仅有概况数据。</div>
+<div class="hint">点击表头可排序（默认按 2026 届保研率降序）；点击 2026 届数值查看该校 2026 届保研去向（概况 + 逐校接收明细），点击 2027 届数值查看该校 2027 届保研分布（专业 / 学院维度）。有对应详细数据的年份数值带虚线可点击。</div>
 </div>
 <div class="tblbox loading" id="tbwrap"><div class="ldmsg">正在加载保研数据…</div><table id="tb"><thead id="th"></thead><tbody id="tbody"></tbody></table></div>
 <div class="note-line">说明：数据综合自网络，由于统计口径或来源不同可能与实际有出入，仅作参考。本表整合 2024—2027 四届保研率，未收录年份显示「——」。</div>
@@ -116,6 +123,15 @@ tr:hover td{background:#f2f7ff}tr:hover td:first-child{background:#f2f7ff}.rate{
 <div class="dbox" style="margin-top:8px"><table><thead id="dth"></thead><tbody id="dtb"></tbody></table></div>
 <h3>说明</h3><div class="mintro" id="mintro"></div>
 </div></div></div>
+<div class="mask" id="mask27"><div class="modal">
+<div class="mhead"><h2 id="mname27"></h2><div><button onclick="closeDetail27()">关闭 ✕</button></div></div>
+<div class="mbody">
+<h3>保研分布概况</h3><div class="kv" id="mhome27"></div>
+<h3>2027 保研明细 <span id="dcount27" style="font-size:12px;color:var(--sub);font-weight:400"></span></h3>
+<div id="dnote27" class="warn" style="white-space:pre-wrap;line-height:1.65;margin-bottom:8px"></div>
+<input class="mini" id="dq27" placeholder="在明细中搜索专业 / 学院…" oninput="filterDetail27()">
+<div class="dbox" style="margin-top:8px"><table><thead id="dth27"></thead><tbody id="dtb27"></tbody></table></div>
+</div></div></div>
 <script>
 let DATA={INT:[],S:{}};
 let INT=[];
@@ -125,27 +141,34 @@ function lvClass(l){return l==='985'?'lv985':l==='211'?'lv211':(l&&l.includes('�
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function isD(v){return v==='——'||v===''||v==null;}
 function num(v){return isD(v)?null:parseFloat(v);}
+// 搜索词按单个汉字拆分后用正则匹配：如「南开」→ ^.*南.*开.*（每字之间允许任意字符，保持顺序）
+function makeReg(raw){
+ const chars=(raw||'').trim().split(/\s+/).filter(Boolean).join('').split('');
+ if(!chars.length)return null;
+ const pat=chars.map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*');
+ return new RegExp('^'+pat);
+}
 function initStats(){
  const rows=INT;
- const ns=Object.keys(DATA.S),withT=ns.filter(n=>DATA.S[n].rows.length).length;
+ const ns=Object.keys(DATA.S),ns27=Object.keys(DATA.S27||{});
  const cnt=k=>rows.filter(x=>num(x[k])!==null).length;
  document.getElementById('stats').innerHTML=[
   [String(rows.length),'收录院校总数'],['4','覆盖届数'],
   [String(cnt('r26')),'2026 届有数据'],[String(cnt('r27')),'2027 届有数据'],
-  [String(ns.length),'已接入去向概况'],[String(withT),'含明细表格']
+  [String(ns.length),'含 2026 保研去向'],[String(ns27.length),'含 2027 保研明细']
  ].map(x=>`<div class="stat"><b>${x[0]}</b><span>${x[1]}</span></div>`).join('');
  const ps=[...new Set(rows.map(x=>x.p).filter(Boolean))].sort();
  document.getElementById('prov').innerHTML='<option value="">全部省份</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join('');
 }
 function render(){
  let rows=INT;
- const q=document.getElementById('q').value.trim();
+ const qre=makeReg(document.getElementById('q').value);
  const lv=document.getElementById('lv').value;
  const tr=document.getElementById('tier').value;
  const pv=document.getElementById('prov').value;
  const yr=document.getElementById('yr').value;
  const only=document.getElementById('only').checked;
- rows=rows.filter(x=>(!q||x.n.includes(q))
+ rows=rows.filter(x=>(!qre||qre.test(x.n))
   &&(!lv||(lv==='其他'?['-','—','',''].includes(x.lv):x.lv===lv))
   &&(!pv||x.p===pv)
   &&(!only||DATA.S[x.n])
@@ -164,15 +187,28 @@ function render(){
  });
  const ycols=[['r27','2027 届'],['r26','2026 届'],['r25','2025 届'],['r24','2024 届']];
  const shownY=yr?ycols.filter(c=>c[0]==='r'+yr):ycols;   // 切换年份时只显示该年份列
- const cols=[['n','院校名称'],...shownY,['lv','院校层次'],['p','省份'],['_','保研去向']];
- document.getElementById('th').innerHTML='<tr>'+cols.map(c=>`<th class="c" ${c[0]==='_'?'':'onclick="sortBy(\''+c[0]+'\')"'}>${c[1]}${sortKey===c[0]?(sortDir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
+ const cols=[['n','院校名称'],...shownY,['lv','院校层次'],['p','省份']];
+ document.getElementById('th').innerHTML='<tr>'+cols.map(c=>`<th class="c" onclick="sortBy('${c[0]}')">${c[1]}${sortKey===c[0]?(sortDir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
  document.getElementById('tbody').innerHTML=rows.length?rows.map(x=>'<tr>'+cols.map(c=>{
-  if(c[0]==='n')return `<td><span class="nm">${esc(x.n)}</span></td>`;
+  if(c[0]==='n')return `<td><span class="nm" title="${esc(x.n)}">${esc(x.n)}</span></td>`;
   if(c[0]==='lv')return `<td class="c"><span class="tag ${lvClass(x.lv)}">${['-','—',''].includes(x.lv)?'——':esc(x.lv)}</span></td>`;
-  if(c[0]==='note')return isD(x.note)?`<td class="c"><span class="dash">——</span></td>`:`<td class="note" title="${esc(x.note)}">${esc(x.note)}</td>`;
   if(c[0]==='p')return `<td class="c">${x.p?esc(x.p):'<span class="dash">——</span>'}</td>`;
-  if(c[0]==='_')return `<td class="c">${DATA.S[x.n]?`<button class="btn-look ${DATA.S[x.n].rows.length?'has':''}" onclick="showDetail('${encodeURIComponent(x.n)}')">${DATA.S[x.n].rows.length?'查看明细':(DATA.S[x.n].nd?'暂无明细':'查看概况')}</button>`:'<span class="dash">——</span>'}</td>`;
-  // 四年保研率
+  // 2026 届：保研率 + 点击查看保研去向（原「保研去向」列功能合并于此）
+  if(c[0]==='r26'){
+   const d=DATA.S[x.n];
+   const rateCell=isD(x.r26)?`<span class="dash">——</span>`:`<span class="rate">${Number(x.r26).toFixed(2)}%</span>`;
+   if(!d)return `<td class="c">${rateCell}</td>`;
+   const tip=d.rows.length?'点击查看：2026届保研去向':(d.nd?'点击查看：2026届保研概况':'点击查看：2026届保研概况');
+   return `<td class="c lk" onclick="showDetail('${encodeURIComponent(x.n)}')" title="${tip}">${rateCell}</td>`;
+  }
+  // 2027 届：保研率 + 点击查看保研分布/明细（专业·学院维度）
+  if(c[0]==='r27'){
+   const d=DATA.S27[x.n];
+   const rateCell=isD(x.r27)?`<span class="dash">——</span>`:`<span class="rate">${Number(x.r27).toFixed(2)}%</span>`;
+   if(!d)return `<td class="c">${rateCell}</td>`;
+   return `<td class="c lk" onclick="showDetail27('${encodeURIComponent(x.n)}')" title="点击查看：2027届保研明细">${rateCell}</td>`;
+  }
+  // 其余年份保研率
   const v=x[c[0]];
   return isD(v)?`<td class="c"><span class="dash">——</span></td>`:`<td class="c"><span class="rate">${Number(v).toFixed(2)}%</span></td>`;
  }).join('')+'</tr>').join(''):`<tr><td colspan="${cols.length}" class="empty">没有匹配的院校</td></tr>`;
@@ -194,6 +230,7 @@ function showDetail(enc){
  document.getElementById('dth').innerHTML=head;
  filterDetail();
  document.getElementById('mask').classList.add('show');
+ lockScroll(true);
  fitKvLabels();
 }
 // 概况标签自动缩放：窄屏下长标签若超出卡片，逐级缩小字号直到放得下（数字不动）
@@ -223,9 +260,41 @@ function filterDetail(){
  document.getElementById('dtb').innerHTML=rows.length?rows.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join(''):`<tr><td class="empty">${detailRows.length?'没有匹配行':(detailND?`<div style="font-weight:600;margin-bottom:4px">逐校去向明细暂缺</div><div style="font-size:12px;font-weight:400">${esc(detailND)}</div>`:'暂未收录逐校接收明细表')}</td></tr>`;
  document.getElementById('dcount').textContent=`共 ${rows.length} 行${rows.length!==detailRows.length?' / '+detailRows.length:''}`;
 }
-function closeDetail(){document.getElementById('mask').classList.remove('show');}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail();});
+// 弹窗打开时锁定页面滚动，关闭后按需释放，防止背景页面滚动穿透
+function lockScroll(on){document.documentElement.classList.toggle('lk',!!on);document.body.classList.toggle('lk',!!on);}
+function anyModalOpen(){return document.getElementById('mask').classList.contains('show')||document.getElementById('mask27').classList.contains('show');}
+function closeDetail(){document.getElementById('mask').classList.remove('show');lockScroll(anyModalOpen());}
+// ---------- 2027 保研分布/明细弹窗 ----------
+let detailRows27=[];
+function showDetail27(enc){
+ const name=decodeURIComponent(enc),d=DATA.S27[name];if(!d||!d.rows)return;
+ document.getElementById('mname27').textContent=name+' · 2027届保研明细';
+ const rows=d.rows;
+ document.getElementById('mhome27').innerHTML=[
+  ['专业 / 学院',rows.length],
+  ['保研人数',d.sumB!=null?d.sumB:'——'],
+  ['专业人数',d.sumT!=null?d.sumT:'——'],
+  ['合计保研率',d.rate!=null?(d.rate.toFixed(2)+'%'):'——']
+ ].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('');
+ const nd=document.getElementById('dnote27');
+ nd.textContent=(d.note||'').trim();
+ nd.style.display=d.note?'':'none';
+ detailRows27=rows;
+ document.getElementById('dth27').innerHTML='<tr><th>专业 / 学院</th><th>专业人数</th><th>保研人数</th><th>保研率</th></tr>';
+ filterDetail27();
+ document.getElementById('mask27').classList.add('show');
+ lockScroll(true);
+}
+function filterDetail27(){
+ const q=document.getElementById('dq27').value.trim();
+ const rows=detailRows27.filter(r=>!q||String(r.unit||'').includes(q));
+ document.getElementById('dtb27').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.unit||'')}</td><td>${r.total!=null?esc(r.total):'<span class="dash">——</span>'}</td><td>${esc(r.baoyan)}</td><td>${r.rate!=null?(r.rate*100).toFixed(2)+'%':'<span class="dash">——</span>'}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${detailRows27.length?'没有匹配专业':'暂未收录专业明细'}</td></tr>`;
+ document.getElementById('dcount27').textContent=`共 ${rows.length} 行${rows.length!==detailRows27.length?' / '+detailRows27.length:''}`;
+}
+function closeDetail27(){document.getElementById('mask27').classList.remove('show');lockScroll(anyModalOpen());}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDetail();closeDetail27();}});
 document.getElementById('mask').addEventListener('click',e=>{if(e.target.id==='mask')closeDetail();});
+document.getElementById('mask27').addEventListener('click',e=>{if(e.target.id==='mask27')closeDetail27();});
 // 数据改为外部 baoyan_data.js 异步加载（defer），就绪后再预转换并渲染，避免首屏长时间空白
 function boot(){
   const wrap=document.getElementById('tbwrap');
