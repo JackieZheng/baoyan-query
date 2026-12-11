@@ -142,12 +142,12 @@ function lvClass(l){return l==='985'?'lv985':l==='211'?'lv211':(l&&l.includes('�
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function isD(v){return v==='——'||v===''||v==null;}
 function num(v){return isD(v)?null:parseFloat(v);}
-// 搜索词按单个汉字拆分后用正则匹配：如「南开」→ ^.*南.*开.*（每字之间允许任意字符，保持顺序）
+// 搜索词按单个汉字拆分后做包含式正则匹配：如「药」→ /药/、「南开」→ /南.*开/（每字之间允许任意字符，保持顺序，校名任意位置出现即命中）
 function makeReg(raw){
  const chars=(raw||'').trim().split(/\s+/).filter(Boolean).join('').split('');
  if(!chars.length)return null;
  const pat=chars.map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*');
- return new RegExp('^'+pat);
+ return new RegExp(pat);
 }
 function initStats(){
  const rows=INT;
