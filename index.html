@@ -127,6 +127,7 @@ html.lk,body.lk{overflow:hidden!important}
 <div class="mhead"><h2 id="mname27"></h2><div><button onclick="closeDetail27()">关闭 ✕</button></div></div>
 <div class="mbody">
 <h3>保研分布概况</h3><div class="kv" id="mhome27"></div>
+<div class="warn" style="white-space:pre-wrap;line-height:1.65;margin-bottom:8px">口径说明：专业人数为毕业年级人数；保研人数为推免 / 拟推荐（含支教团、硕师计划等专项）人数；保研率=保研人数÷专业人数。未公布的数据以「——」表示。</div>
 <h3>2027 保研明细 <span id="dcount27" style="font-size:12px;color:var(--sub);font-weight:400"></span></h3>
 <div id="dnote27" class="warn" style="white-space:pre-wrap;line-height:1.65;margin-bottom:8px"></div>
 <input class="mini" id="dq27" placeholder="在明细中搜索专业 / 学院…" oninput="filterDetail27()">
@@ -273,8 +274,8 @@ function showDetail27(enc){
  document.getElementById('mhome27').innerHTML=[
   ['专业 / 学院',rows.length],
   ['保研人数',d.sumB!=null?d.sumB:'——'],
-  ['专业人数',d.sumT!=null?d.sumT:'——'],
-  ['合计保研率',d.rate!=null?(d.rate.toFixed(2)+'%'):'——']
+  ['合计人数',d.sumT!=null?d.sumT:'——'],
+  ['整体保研率',d.rate!=null?(d.rate.toFixed(2)+'%'):'——']
  ].map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join('');
  const nd=document.getElementById('dnote27');
  nd.textContent=(d.note||'').trim();
