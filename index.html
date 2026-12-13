@@ -318,7 +318,7 @@ function showDetail27(enc){
 function filterDetail27(){
  const q=document.getElementById('dq27').value.trim();
  const rows=detailRows27.filter(r=>!q||String(r.unit||'').includes(q));
- document.getElementById('dtb27').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.unit||'')}</td><td>${r.total!=null?esc(r.total):'<span class="dash">——</span>'}</td><td>${esc(r.baoyan)}</td><td>${r.rate!=null?(r.rate*100).toFixed(2)+'%':'<span class="dash">——</span>'}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${detailRows27.length?'没有匹配专业':'暂未收录专业明细'}</td></tr>`;
+ document.getElementById('dtb27').innerHTML=rows.length?rows.map(r=>`<tr><td>${esc(r.unit||'')}</td><td>${r.total!=null?esc(r.total):'<span class="dash">——</span>'}</td><td>${r.baoyan!=null?esc(r.baoyan):'<span class="dash">——</span>'}</td><td>${r.rate!=null?(r.rate*100).toFixed(2)+'%':'<span class="dash">——</span>'}</td></tr>`).join(''):`<tr><td colspan="4" class="empty">${detailRows27.length?'没有匹配专业':'暂未收录专业明细'}</td></tr>`;
  document.getElementById('dcount27').textContent=`共 ${rows.length} 行${rows.length!==detailRows27.length?' / '+detailRows27.length:''}`;
 }
 function closeDetail27(){document.getElementById('mask27').classList.remove('show');lockScroll(anyModalOpen());}
