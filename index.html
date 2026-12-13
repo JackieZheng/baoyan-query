@@ -28,6 +28,21 @@ h1{font-size:24px;margin:0 0 6px}.sub{color:var(--sub);font-size:13px;margin-bot
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
 input{flex:1;min-width:200px}button{cursor:pointer}button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+/* 搜索框 + 历史下拉（清除用浏览器 type=search 自带的 × ） */
+.sbox{position:relative;flex:1;min-width:240px;display:flex;align-items:center}
+.sbox .inp-wrap{position:relative;width:100%;min-width:0}
+.sbox .mag{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:17px;height:17px;pointer-events:none;color:var(--accent)}
+.sbox input#q{flex:none;width:100%;padding-left:36px;border-radius:20px}
+.hist{display:none;position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.14);z-index:30;padding:4px 0;max-height:340px;overflow:auto}
+.hist.show{display:block}
+.hist .htitle{display:flex;justify-content:space-between;align-items:center;padding:7px 16px;color:#5a6b82;font-size:13px;font-weight:600}
+.hist .hclear{color:var(--sub);font-size:12px;font-weight:400;cursor:pointer}
+.hist .hclear:hover{color:var(--accent)}
+.hist .hitem{display:flex;align-items:center;justify-content:space-between;padding:9px 16px;cursor:pointer;font-size:14px;color:var(--ink)}
+.hist .hitem:hover,.hist .hitem.sel{background:#eef4ff}
+.hist .hitem .del{color:#aab3bd;font-size:16px;line-height:1;padding:0 4px;flex:0;min-width:0}
+.hist .hitem .del:hover{color:#d1242f}
+.hist .hempty{padding:16px;color:var(--sub);font-size:13px;text-align:center}
 .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .hint{color:var(--sub);font-size:12px;margin-top:10px}
 .tblbox{max-height:72vh;overflow:auto;border:1px solid var(--line);border-radius:10px;background:var(--card)}
@@ -104,9 +119,15 @@ html.lk,body.lk{overflow:hidden!important}
 <div class="stats" id="stats"></div>
 <div class="panel">
 <div class="controls">
-<input id="q" type="search" placeholder="搜索院校名称…（空格分隔多词，如「华 电」）" oninput="render()" onsearch="render()">
+<div class="sbox">
+<div class="inp-wrap">
+<svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
+<input id="q" type="search" placeholder="搜索院校名称…（空格分隔多词，如「华 电」）" oninput="render();histOnInput()" onfocus="histOpen()" onblur="histBlur()" onkeydown="histKey(event)" onsearch="render();histCommit()" autocomplete="off">
+<div class="hist" id="hist"></div>
+</div>
+</div>
 <select id="lv" onchange="render()"><option value="">全部层次</option><option>985</option><option>211</option><option>双一流</option><option>其他</option></select>
-<select id="yr" onchange="render()"><option value="">全部年份</option><option value="24">2024 届</option><option value="25">2025 届</option><option value="26">2026 届</option><option value="27">2027 届</option></select>
+<select id="yr" onchange="render()"><option value="">全部年份</option><option value="27">2027 届</option><option value="26">2026 届</option><option value="25">2025 届</option><option value="24">2024 届</option></select>
 <select id="tier" onchange="render()"><option value="">全部保研率区间</option><option>≥40%</option><option>30%~40%</option><option>20%~30%</option><option>10%~20%</option><option>5%~10%</option><option>&lt;5%</option></select>
 <select id="prov" onchange="render()"></select>
 <label style="white-space:nowrap;font-size:13px"><input id="only" type="checkbox" style="flex:0;min-width:0" onchange="render()">仅看有去向数据</label>
@@ -143,6 +164,33 @@ let sortKey='r26',sortDir=-1;
 // 院校笔记外链映射（校名 -> zhibei 锚点）：异步从对方目录构建，精确匹配才命中；失败则为空，院校名保持纯文字
 let NOTE_MAP={};
 const ZB_BASE='https://zhibei.admans.cn/', ZB_TOC=ZB_BASE+'assets/data/nav_toc.js?v=4.0.0';
+// ---- 搜索历史（localStorage 持久化；上下键选择、逐条删除、整体清空）----
+const HIST_KEY='baoyan_search_hist', HIST_MAX=10;
+let HIST=[],histSel=-1;
+function histLoad(){try{const s=localStorage.getItem(HIST_KEY);HIST=s?JSON.parse(s):[];if(!Array.isArray(HIST))HIST=[];}catch(e){HIST=[];}}
+function histSave(){try{localStorage.setItem(HIST_KEY,JSON.stringify(HIST));}catch(e){}}
+function histAdd(kw){kw=(kw||'').trim();if(!kw)return;HIST=HIST.filter(x=>x!==kw);HIST.unshift(kw);if(HIST.length>HIST_MAX)HIST=HIST.slice(0,HIST_MAX);histSave();histRender();}
+function histRemoveAt(i){if(i>=0&&i<HIST.length){HIST.splice(i,1);histSave();histRender();}}
+function histClearAll(){HIST=[];histSel=-1;histSave();histRender();}
+function histOnInput(){histSel=-1;}
+function histCommit(){histAdd(document.getElementById('q').value);}
+function histBlur(){setTimeout(function(){histCommit();},150);}
+function histRender(){
+ const el=document.getElementById('hist');if(!el)return;
+ const title='<div class="htitle"><span>历史搜索</span><span class="hclear" onclick="histClearAll()">清空</span></div>';
+ const list=HIST.length?HIST.map((k,i)=>`<div class="hitem${i===histSel?' sel':''}" onclick="histPick(${i})"><span>${esc(k)}</span><span class="del" onclick="event.stopPropagation();histRemoveAt(${i})" title="删除">×</span></div>`).join(''):'<div class="hempty">暂无历史搜索</div>';
+ el.innerHTML=title+list;
+}
+function histOpen(){histSel=-1;histRender();document.getElementById('hist').classList.add('show');}
+function histClose(){const el=document.getElementById('hist');if(el)el.classList.remove('show');histSel=-1;}
+function histPick(i){if(i<0||i>=HIST.length)return;const q=document.getElementById('q');q.value=HIST[i];render();histAdd(HIST[i]);histClose();}
+function histKey(e){
+ const el=document.getElementById('hist');if(!el||!el.classList.contains('show'))return;
+ if(e.key==='ArrowDown'){e.preventDefault();histSel=HIST.length?Math.min(histSel+1,HIST.length-1):-1;histRender();const s=el.querySelector('.hitem.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});}
+ else if(e.key==='ArrowUp'){e.preventDefault();histSel=HIST.length?Math.max(histSel-1,0):-1;histRender();const s=el.querySelector('.hitem.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});}
+ else if(e.key==='Enter'){if(histSel>=0&&histSel<HIST.length){e.preventDefault();histPick(histSel);}}
+ else if(e.key==='Escape'){histClose();}
+}
 function parseZhibeiToc(txt){
   try{
     const m=(txt||'').match(/document\.write\(([\s\S]*)\)\s*;?\s*$/); if(!m)return {};
@@ -335,6 +383,12 @@ function boot(){
     // 四年保研率统一为 number 或 null，避免字符串排序
     INT=(DATA.INT||[]).map(x=>({...x,r24:num(x.r24),r25:num(x.r25),r26:num(x.r26),r27:num(x.r27)}));
     initStats();render();
+    histLoad();  // 读取本地搜索历史
+    // 点击输入框/历史面板以外区域时关闭历史下拉
+    document.addEventListener('click',function(e){
+      const sb=document.querySelector('.sbox');
+      if(sb&&!sb.contains(e.target))histClose();
+    });
     loadNoteMap();  // 异步拉取 zhibei 目录，命中院校自动补笔记外链（失败静默降级）
   }catch(err){
     if(wrap)wrap.innerHTML='<div class="empty">保研数据加载失败，请刷新页面重试。</div>';
