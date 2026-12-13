@@ -49,6 +49,9 @@ td.c,th.c{text-align:center}
 #tb td:first-child .nm{display:inline-block;overflow-x:auto;white-space:nowrap;vertical-align:top;scrollbar-width:none!important;-ms-overflow-style:none!important}
 #tb td:first-child .nm::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
 #tb td:first-child .nm::-webkit-scrollbar-thumb{display:none!important}
+/* 院校笔记外链：名称命中 zhibei 笔记时包 <a>，新标签打开，虚线下划线提示可点 */
+.nm a.note-link{color:inherit;text-decoration:none;border-bottom:1px dashed var(--accent)}
+.nm a.note-link:hover{color:var(--accent);border-bottom-style:solid}
 /* 可点击的年份列（2026 保研去向 / 2027 保研明细）：悬停提示「点击查看：…」，数字加虚线提示可点 */
 td.lk{cursor:pointer}
 td.lk .rate{border-bottom:1px dashed var(--accent);padding-bottom:1px}
@@ -137,6 +140,28 @@ html.lk,body.lk{overflow:hidden!important}
 let DATA={INT:[],S:{}};
 let INT=[];
 let sortKey='r26',sortDir=-1;
+// 院校笔记外链映射（校名 -> zhibei 锚点）：异步从对方目录构建，精确匹配才命中；失败则为空，院校名保持纯文字
+let NOTE_MAP={};
+const ZB_BASE='https://zhibei.admans.cn/', ZB_TOC=ZB_BASE+'assets/data/nav_toc.js?v=4.0.0';
+function parseZhibeiToc(txt){
+  try{
+    const m=(txt||'').match(/document\.write\(([\s\S]*)\)\s*;?\s*$/); if(!m)return {};
+    let inner=m[1].trim().replace(/^['"]|['"]$/g,'');
+    inner=inner.replace(/\\"/g,'"').replace(/\\n/g,'\n').replace(/\\\//g,'/');
+    const map={}; const re=/href="#(part_school_[^"]+)"[^>]*>([^<]+)</g; let mm;
+    while((mm=re.exec(inner))){ if(mm[1].split('_').length>=4 && !map[mm[2]])map[mm[2]]=mm[1]; }
+    return map;
+  }catch(e){return {};}
+}
+async function loadNoteMap(){
+  try{
+    const ctl=new AbortController(); const timer=setTimeout(()=>ctl.abort(),8000);
+    const res=await fetch(ZB_TOC,{signal:ctl.signal,cache:'default'}); clearTimeout(timer);
+    if(!res.ok)return;
+    NOTE_MAP=parseZhibeiToc(await res.text());
+    render();  // 映射就绪后重渲染，给命中院校补上链接
+  }catch(e){/* 跨域/超时/解析失败：静默保持纯文字，不影响主功能 */}
+}
 function tier(r){return r>=40?'≥40%':r>=30?'30%~40%':r>=20?'20%~30%':r>=10?'10%~20%':r>=5?'5%~10%':'<5%';}
 function lvClass(l){return l==='985'?'lv985':l==='211'?'lv211':(l&&l.includes('双一流'))?'lvd1':'';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -191,7 +216,11 @@ function render(){
  const cols=[['n','院校名称'],...shownY,['lv','院校层次'],['p','省份']];
  document.getElementById('th').innerHTML='<tr>'+cols.map(c=>`<th class="c" onclick="sortBy('${c[0]}')">${c[1]}${sortKey===c[0]?(sortDir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
  document.getElementById('tbody').innerHTML=rows.length?rows.map(x=>'<tr>'+cols.map(c=>{
-  if(c[0]==='n')return `<td><span class="nm" title="${esc(x.n)}">${esc(x.n)}</span></td>`;
+  if(c[0]==='n'){
+   const nm=esc(x.n), anchor=NOTE_MAP[x.n];
+   const label=anchor?`<a class="note-link" href="${ZB_BASE}#${anchor}" target="_blank" rel="noopener" title="查看院校笔记（新窗口）">${nm}</a>`:nm;
+   return `<td><span class="nm" title="${esc(x.n)}${anchor?'（点击查看院校笔记）':''}">${label}</span></td>`;
+  }
   if(c[0]==='lv')return `<td class="c"><span class="tag ${lvClass(x.lv)}">${['-','—',''].includes(x.lv)?'——':esc(x.lv)}</span></td>`;
   if(c[0]==='p')return `<td class="c">${x.p?esc(x.p):'<span class="dash">——</span>'}</td>`;
   // 2026 届：保研率 + 点击查看保研去向（原「保研去向」列功能合并于此）
@@ -306,6 +335,7 @@ function boot(){
     // 四年保研率统一为 number 或 null，避免字符串排序
     INT=(DATA.INT||[]).map(x=>({...x,r24:num(x.r24),r25:num(x.r25),r26:num(x.r26),r27:num(x.r27)}));
     initStats();render();
+    loadNoteMap();  // 异步拉取 zhibei 目录，命中院校自动补笔记外链（失败静默降级）
   }catch(err){
     if(wrap)wrap.innerHTML='<div class="empty">保研数据加载失败，请刷新页面重试。</div>';
   }
