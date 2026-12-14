@@ -67,6 +67,8 @@ td.c,th.c{text-align:center}
 /* 院校笔记外链：名称命中 zhibei 笔记时包 <a>，新标签打开，虚线下划线提示可点 */
 .nm a.note-link{color:inherit;text-decoration:none;border-bottom:1px dashed var(--accent)}
 .nm a.note-link:hover{color:var(--accent);border-bottom-style:solid}
+/* 搜索命中的关键字高亮（与 makeReg 逐字匹配规则一致） */
+.nm mark.hl{background:rgba(255,214,10,.55);color:inherit;border-radius:3px;padding:0 1px}
 /* 可点击的年份列（2026 保研去向 / 2027 保研明细）：悬停提示「点击查看：…」，数字加虚线提示可点 */
 td.lk{cursor:pointer}
 td.lk .rate{border-bottom:1px dashed var(--accent);padding-bottom:1px}
@@ -122,7 +124,7 @@ html.lk,body.lk{overflow:hidden!important}
 <div class="sbox">
 <div class="inp-wrap">
 <svg class="mag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg>
-<input id="q" type="search" placeholder="搜索院校名称…（空格分隔多词，如「华 电」）" oninput="render();histOnInput()" onfocus="histOpen()" onblur="histBlur()" onkeydown="histKey(event)" onsearch="render();histCommit()" autocomplete="off">
+<input id="q" type="search" placeholder="搜索院校名称…（空格分隔多词，如「华 电」）" oninput="render();histOnInput()" onfocus="histOpen()" onblur="histBlur()" onkeydown="histKey(event)" onsearch="render();histCommit();histClose()" autocomplete="off">
 <div class="hist" id="hist"></div>
 </div>
 </div>
@@ -166,29 +168,45 @@ let NOTE_MAP={};
 const ZB_BASE='https://zhibei.admans.cn/', ZB_TOC=ZB_BASE+'assets/data/nav_toc.js?v=4.0.0';
 // ---- 搜索历史（localStorage 持久化；上下键选择、逐条删除、整体清空）----
 const HIST_KEY='baoyan_search_hist', HIST_MAX=10;
-let HIST=[],histSel=-1;
+let HIST=[],histSel=-1,histBlurTimer=null;
 function histLoad(){try{const s=localStorage.getItem(HIST_KEY);HIST=s?JSON.parse(s):[];if(!Array.isArray(HIST))HIST=[];}catch(e){HIST=[];}}
 function histSave(){try{localStorage.setItem(HIST_KEY,JSON.stringify(HIST));}catch(e){}}
 function histAdd(kw){kw=(kw||'').trim();if(!kw)return;HIST=HIST.filter(x=>x!==kw);HIST.unshift(kw);if(HIST.length>HIST_MAX)HIST=HIST.slice(0,HIST_MAX);histSave();histRender();}
 function histRemoveAt(i){if(i>=0&&i<HIST.length){HIST.splice(i,1);histSave();histRender();}}
 function histClearAll(){HIST=[];histSel=-1;histSave();histRender();}
-function histOnInput(){histSel=-1;}
+function histOnInput(){histSel=-1;if(!document.getElementById('q').value.trim())histClose();}
 function histCommit(){histAdd(document.getElementById('q').value);}
-function histBlur(){setTimeout(function(){histCommit();},150);}
+function histBlur(){clearTimeout(histBlurTimer);histBlurTimer=setTimeout(function(){histCommit();histClose();},150);}
+function histCancelBlur(){clearTimeout(histBlurTimer);histBlurTimer=null;}  // focus 时取消待执行的失焦关闭，避免与点击/清空打架
 function histRender(){
  const el=document.getElementById('hist');if(!el)return;
  const title='<div class="htitle"><span>历史搜索</span><span class="hclear" onclick="histClearAll()">清空</span></div>';
  const list=HIST.length?HIST.map((k,i)=>`<div class="hitem${i===histSel?' sel':''}" onclick="histPick(${i})"><span>${esc(k)}</span><span class="del" onclick="event.stopPropagation();histRemoveAt(${i})" title="删除">×</span></div>`).join(''):'<div class="hempty">暂无历史搜索</div>';
  el.innerHTML=title+list;
 }
-function histOpen(){histSel=-1;histRender();document.getElementById('hist').classList.add('show');}
+function histOpen(){histCancelBlur();histSel=-1;histRender();document.getElementById('hist').classList.add('show');}
 function histClose(){const el=document.getElementById('hist');if(el)el.classList.remove('show');histSel=-1;}
 function histPick(i){if(i<0||i>=HIST.length)return;const q=document.getElementById('q');q.value=HIST[i];render();histAdd(HIST[i]);histClose();}
 function histKey(e){
- const el=document.getElementById('hist');if(!el||!el.classList.contains('show'))return;
- if(e.key==='ArrowDown'){e.preventDefault();histSel=HIST.length?Math.min(histSel+1,HIST.length-1):-1;histRender();const s=el.querySelector('.hitem.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});}
- else if(e.key==='ArrowUp'){e.preventDefault();histSel=HIST.length?Math.max(histSel-1,0):-1;histRender();const s=el.querySelector('.hitem.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});}
- else if(e.key==='Enter'){if(histSel>=0&&histSel<HIST.length){e.preventDefault();histPick(histSel);}}
+ const el=document.getElementById('hist');if(!el)return;
+ const isOpen=el.classList.contains('show');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+  if(!HIST.length)return;
+  e.preventDefault();
+  const q=document.getElementById('q');
+  if(!isOpen){
+   // 面板未显示：按上下键循环切换历史关键词，填入并搜索，同时展开面板高亮当前项
+   let i=HIST.indexOf(q.value.trim());
+   i=e.key==='ArrowDown'?(i+1)%HIST.length:(i<=0?HIST.length-1:i-1);
+   q.value=HIST[i];histSel=i;render();histOpen();histSel=i;histRender();
+  }else{
+   // 面板显示：循环高亮（到头绕回），回车才填入搜索
+   histSel=e.key==='ArrowDown'?(histSel+1)%HIST.length:(histSel<=0?HIST.length-1:histSel-1);
+   histRender();
+  }
+  const s=el.querySelector('.hitem.sel');if(s&&s.scrollIntoView)s.scrollIntoView({block:'nearest'});
+ }
+ else if(e.key==='Enter'){if(isOpen&&histSel>=0&&histSel<HIST.length){e.preventDefault();histPick(histSel);}}
  else if(e.key==='Escape'){histClose();}
 }
 function parseZhibeiToc(txt){
@@ -221,6 +239,26 @@ function makeReg(raw){
  if(!chars.length)return null;
  const pat=chars.map(c=>c.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*');
  return new RegExp(pat);
+}
+// 院校名关键字高亮：与 makeReg 同规则拆字，逐个按顺序在校名中定位并标记；全程 esc 转义保证安全
+function hlName(name,raw){
+ const s=String(name==null?'':name);
+ const chars=(raw||'').trim().split(/\s+/).filter(Boolean).join('').split('');
+ if(!chars.length)return esc(s);
+ const arr=Array.from(s), hit=new Array(arr.length).fill(false);
+ let pos=0;
+ for(const c of chars){
+  const i=arr.indexOf(c,pos);
+  if(i<0)break;          // 理论上不会发生（该行已被 makeReg 过滤），保险起见
+  hit[i]=true; pos=i+1;  // 保持顺序：下一个字从当前位置之后找，与 /a.*b/ 语义一致
+ }
+ let out='',buf='',flag=hit[0]||false;
+ for(let i=0;i<arr.length;i++){
+  if(hit[i]!==flag){out+=flag?`<mark class="hl">${esc(buf)}</mark>`:esc(buf);buf='';flag=hit[i];}
+  buf+=arr[i];
+ }
+ out+=flag?`<mark class="hl">${esc(buf)}</mark>`:esc(buf);
+ return out;
 }
 function initStats(){
  const rows=INT;
@@ -265,7 +303,7 @@ function render(){
  document.getElementById('th').innerHTML='<tr>'+cols.map(c=>`<th class="c" onclick="sortBy('${c[0]}')">${c[1]}${sortKey===c[0]?(sortDir>0?' ↑':' ↓'):''}</th>`).join('')+'</tr>';
  document.getElementById('tbody').innerHTML=rows.length?rows.map(x=>'<tr>'+cols.map(c=>{
   if(c[0]==='n'){
-   const nm=esc(x.n), anchor=NOTE_MAP[x.n];
+   const nm=hlName(x.n,document.getElementById('q').value), anchor=NOTE_MAP[x.n];
    const label=anchor?`<a class="note-link" href="${ZB_BASE}#${anchor}" target="_blank" rel="noopener" title="查看院校笔记（新窗口）">${nm}</a>`:nm;
    return `<td><span class="nm" title="${esc(x.n)}${anchor?'（点击查看院校笔记）':''}">${label}</span></td>`;
   }
